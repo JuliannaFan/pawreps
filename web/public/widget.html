@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Listing widget · PawReps</title>
+    <style>
+      body {
+        font: 16px/1.6 system-ui;
+        color: #19261f;
+        background: #fafaf6;
+        margin: 0;
+      }
+      main {
+        margin: 8vh auto;
+        max-width: 540px;
+        padding: 24px;
+      }
+      h1 {
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+      }
+      a {
+        color: #24573d;
+      }
+      pawreps-widget {
+        margin: 24px 0;
+      }
+    </style>
+    <script defer src="./widget.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>A shelter listing with PawReps</h1>
+      <p>
+        Example placement on an independent listing page. This demo uses a fictional pet. The workout opens in
+        another tab.
+      </p>
+      <pawreps-widget pet-id="milo"><a href="./#pets">Browse PawReps buddies</a></pawreps-widget>
+      <a href="./#shelter">Get the embed code</a>
+    </main>
+    <script>
+      const pet = new URLSearchParams(location.search).get('pet')
+      if (pet !== null) document.querySelector('pawreps-widget').setAttribute('pet-id', pet)
+    </script>
+  </body>
+</html>

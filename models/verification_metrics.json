@@ -1,0 +1,52 @@
+{
+  "synthetic": {
+    "data": "synthetic",
+    "seed": 1443,
+    "n": 1296,
+    "train_people": 28,
+    "val_people": 10,
+    "test_people": 10,
+    "test_n": 270,
+    "test_genuine": 90,
+    "roc_auc": 0.9458641975308641,
+    "average_precision": 0.8696009646179232,
+    "far": 0.05555555555555555,
+    "frr": 0.08888888888888889,
+    "by_attack": {
+      "shake": {
+        "n": 30,
+        "blocked": 1.0
+      },
+      "replay": {
+        "n": 30,
+        "blocked": 0.9
+      },
+      "partial": {
+        "n": 30,
+        "blocked": 1.0
+      },
+      "proxy": {
+        "n": 30,
+        "blocked": 0.8333333333333334
+      },
+      "still": {
+        "n": 30,
+        "blocked": 1.0
+      },
+      "loop": {
+        "n": 30,
+        "blocked": 0.9333333333333333
+      }
+    },
+    "rep_mae_genuine": 0.18888888888888888,
+    "rep_reference": "analytic synthetic cycles",
+    "score_parity_max_error": 0.0,
+    "pass": 0.51,
+    "reject_below": 0.41,
+    "validation_far_frr": [
+      0.044444444444444446,
+      0.07777777777777778
+    ]
+  },
+  "real": null
+}
