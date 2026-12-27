@@ -1,0 +1,16 @@
+PawReps • Project code MIT • Documentation CC BY 4.0
+https://github.com/JuliannaFan/pawreps/blob/main/THIRD_PARTY_NOTICES.md
+
+Software licenses in ./licenses.txt, ./pose/NOTICE.txt and ./pose/LICENSE.
+MediaPipe Tasks Vision and Pose Landmarker Lite v1 • Apache 2.0
+Adaptations from CountOut (MIT) and One Euro Filter (BSD-3-Clause).
+Milo and the exercise drawings are generated illustrations.
+All public profiles, sponsors and donations are simulated.
+
+CC0 photos, resized and converted to WebP
+https://creativecommons.org/publicdomain/zero/1.0/
+nori.webp Maxinjo https://commons.wikimedia.org/w/index.php?curid=185799355
+peach.webp iezalel7williams https://www.flickr.com/photos/181765699@N08/48051761348
+chai.webp jf2c https://www.flickr.com/photos/34618278@N00/23631712913
+pip.webp Lottie's pets & stuff https://www.flickr.com/photos/36943025@N07/26381504586
+bean.webp Lottie's pets & stuff https://www.flickr.com/photos/36943025@N07/26407452085
