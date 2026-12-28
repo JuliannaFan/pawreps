@@ -43,7 +43,31 @@ export function LiveRoom() {
       clearInterval(timer)
     }
   }, [room, id])
-  if (!enabled()) return null
+  if (!enabled())
+    return (
+      <section className="panel stack">
+        <div className="eyebrow">Live team room · Simulated RM20 pool</div>
+        <h2>Race to twenty with friends</h2>
+        <p>
+          Create a room, copy its link and invite friends. Each passing camera round adds one point
+          to the shared scoreboard. Only round summaries leave your device. Video stays local.
+        </p>
+        <div className="px-actions">
+          <a
+            className="btn"
+            href="https://pawreps-rooms.onrender.com/#teams"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open live rooms ↗
+          </a>
+        </div>
+        <small>
+          Opens Render in a new tab. The free server may take a minute to wake up. Rooms reset when
+          it restarts. You can also use the relay below.
+        </small>
+      </section>
+    )
   async function create() {
     busy(true)
     try {

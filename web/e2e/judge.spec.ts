@@ -95,6 +95,18 @@ test('detailed shelter form checks ONNX and clears breed on species switch', asy
   await expect(page.getByLabel('Primary breed')).toHaveValue('')
   await expect(page.getByText('Quick model · 6 fields')).toBeVisible()
 })
+test('static Teams offers live rooms without contacting Render', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('onrender.com') || r.url().includes('/room-api/')) requests.push(r.url())
+  })
+  await page.goto('./#teams')
+  const link = page.getByRole('link', { name: /Open live rooms/ })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', 'https://pawreps-rooms.onrender.com/#teams')
+  await expect(link).toHaveAttribute('rel', /noreferrer/)
+  expect(requests).toEqual([])
+})
 test('judge device check, shared cost stress test and relay', async ({ page }) => {
   await page.goto('./#evidence')
   await page.getByRole('button', { name: 'Run on this device' }).click()

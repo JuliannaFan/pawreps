@@ -12,7 +12,7 @@ Pick a buddy. Do squats, jumping jacks or seated raises for one minute. A local 
 
 ## What changed in version 2
 
-[Judge dashboard](https://juliannafan.github.io/pawreps/#evidence) · [29-second feature update](https://juliannafan.github.io/pawreps/update.mp4) · [Mobile preview](docs/gallery/evidence-mobile.png) · [Optional room service](docs/ROOMS.md)
+[Judge dashboard](https://juliannafan.github.io/pawreps/#evidence) · [29-second feature update](https://juliannafan.github.io/pawreps/update.mp4) · [Mobile preview](docs/gallery/evidence-mobile.png) · [Open live rooms](https://pawreps-rooms.onrender.com/#teams) · [How rooms work](docs/ROOMS.md)
 
 The quick and detailed forms have separate models with grouped AUCs of 0.68264 and 0.73162. With the earlier defaults, the full model reached 0.67050 on the same reduced inputs. The dashboard measures local inference and compares the checks. The simulator shows the fee needed to break even. The static site supports friend relays via links. A separate Node service supports anonymous rooms, expiring rounds and a shared simulated budget.
 

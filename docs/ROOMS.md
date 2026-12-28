@@ -6,6 +6,8 @@ In [Teams](https://juliannafan.github.io/pawreps/#teams), copy a relay link. Aft
 
 ## Optional room server
 
+[Open live rooms](https://pawreps-rooms.onrender.com/#teams) and select **Create room**. Use **Copy room link** to invite a second device. Render's free instance in Singapore can take a minute to wake up. Rooms live in memory and reset on restart. The static site works independently.
+
 Use Node 22.20 and one process. From the repository root run
 
     (cd web && npm ci --include=dev && npm run build)
@@ -21,4 +23,4 @@ Open http://127.0.0.1:4212/#teams and copy the room invite to a second browser p
 
 ## Checks
 
-Two isolated Chrome contexts created and joined a room locally. The first could not consume the second browser's ticket. A synthetic submission was rejected. The first browser saw the updated count with the full pool intact. Separate server tests cover eligible rounds, reviews, repeated claims, expiry and simultaneous claims on the last point. No participant data was used.
+Two isolated Chrome contexts created and joined a room both locally and on Render. The first could not consume the second browser's ticket. A synthetic submission was rejected. The first browser saw the updated count with the full pool intact. Separate server tests cover eligible rounds, reviews, repeated claims, expiry and simultaneous claims on the last point. No participant data was used.
