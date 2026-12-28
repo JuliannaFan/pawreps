@@ -2,6 +2,8 @@
 
 [Open the live demo](https://juliannafan.github.io/pawreps/) · [Try an eight-second trace](https://juliannafan.github.io/pawreps/#challenge?demo=trace) · [Run the public Kaggle notebook](https://www.kaggle.com/code/julianna66/pawreps-care-motion-and-allocation)
 
+[Watch the 80-second walkthrough](https://youtu.be/rerzcKb37rg) · [Project writeup](docs/WRITEUP.md) · [Storyboard and transcript](docs/DEMO_VIDEO_SCRIPT.md) · [Original art and prompts](docs/ART.md)
+
 ![PawReps, a one-minute workout for a shelter pet](docs/gallery/cover.png)
 
 Pick a buddy. Do squats, jumping jacks or seated raises for one minute. A local pose estimator counts reps and checks a timed hand response. Passing a set unlocks one simulated ringgit from a capped sponsor pool. Guests can inspect the receipt, match it and share a QR card.
@@ -37,6 +39,10 @@ node scripts/credits.mjs
 ```
 
 End-to-end tests use installed Chrome. To use managed Chromium, install it with `npx playwright install chromium` and set PW_CHANNEL and BROWSER_CHANNEL to chromium. To test a deployed site, set DEMO_URL with a trailing slash. The tests run in disposable browser contexts, never the participant’s profile.
+
+### Release checks
+
+The release passed 24 Vitest tests and seven Python tests. All five end-to-end checks passed locally and against the deployed site. They cover the receipt and simulated match, missed cue, denied camera, small-screen accessibility checks and scoring a fresh listing. These are software checks. No real participant performance is inferred.
 
 ## Reproduce the analysis
 
