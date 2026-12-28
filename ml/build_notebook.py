@@ -145,9 +145,9 @@ print('False negatives at 0.50 as a share of all long waits',
 """)
 
 md("""
-### Deploy the same model
+### Export the full-record reference
 
-Refit the identical tree specification on a fresh split of the full data, reserving rescuer groups for calibration. This final fit is for deployment. All scientific results above are out of fold. The browser and ONNX graph traverse the same trees. Because every feature is an integer, flooring the split thresholds preserves decisions. ONNX uses standard tensor operators, including the calibrated tail. The parity check compares **all five probabilities on every row** with Python at absolute tolerance 1e−5.
+Refit the identical tree specification on a fresh split of the full data, reserving rescuer groups for calibration. This is the full-record benchmark. The next experiment exports both browser models. All scientific results above are out of fold. The browser and ONNX graph traverse the same trees. Because every feature is an integer, flooring the split thresholds preserves decisions. ONNX uses standard tensor operators, including the calibrated tail. The parity check compares **all five probabilities on every row** with Python at absolute tolerance 1e−5.
 """)
 py(care[care.index("def fit_final"):care.index("def write_metrics")])
 py(source("export_onnx.py"))
@@ -163,6 +163,18 @@ display((gain/gain.sum()).sort_values(ascending=False).head(10).round(4).rename(
 md("""
 Global gain is a model-wide ranking. It cannot establish causation for one pet. Short shelter forms must assume defaults for missing fields. The metrics on complete historical rows may overstate accuracy on those forms.
 
+### Can the form reproduce the benchmark?
+
+Compare four paths on the same rescuer splits. Full uses the complete record. Defaults applies the original model to reduced input. Quick retrains with only species, age, photo count, special care, sterilization and vaccination. Detail adds state, adoption fee, sex and primary breed. Unused columns are constant or deterministic, with no learned imputation. Both new paths fit separate calibrators. The historical reconstruction assumes the displayed fields are available, including known treatment codes where recorded. This comparison informed feature selection and needs independent prospective testing.
+""")
+py('def form_models' + source('form_models.py').split('def form_models',1)[1])
+py("""
+forms, form_predictions = form_models(df,out)
+display(pd.DataFrame(forms['validation']).T[['AUC','AP','ECE','Brier','precision10','RPS']].round(5))
+display(pd.DataFrame(forms['exports']).T)
+assert abs(forms['validation']['full']['AUC'] - grouped['ladder'][DEPLOY]['AUC']) < 1e-6
+""")
+md("""
 ## 3 · Movement verification under synthetic stress
 
 **No human validation is claimed.** We generate variations of progress, asymmetry, visibility and timing, then hold out entire simulated person codes. The classifier sees ten numerical summaries. They cover range, velocity, acceleration, dominant frequency, spectral concentration, left-right difference, visibility, jitter, cue latency and interval variability. Every candidate must also pass the cue, rep and visibility checks. The chosen threshold minimizes twice the false acceptance rate plus the false rejection rate on validation. Reviews release no money and count as refusals for this evaluation.
@@ -175,12 +187,14 @@ from train_verification import train_verification
 motion = train_verification(out, real_csv=None)
 synthetic = motion['synthetic']
 print('Synthetic test only')
-display(pd.Series({k:v for k,v in synthetic.items() if k!='by_attack'}).to_frame('Result'))
+display(pd.Series({k:v for k,v in synthetic.items() if k not in ('by_attack','ablation')}).to_frame('Result'))
 display(pd.DataFrame(synthetic['by_attack']).T.rename(columns={'blocked':'fraction blocked'}))
+display(pd.DataFrame(synthetic['ablation']).T)
+print('Model-only incremental blocks on this split', synthetic['ablation']['Add cue']['falseAccept'] - synthetic['ablation']['Cue plus model']['falseAccept'])
 print('Consenting human test set', 'pending' if motion['real'] is None else 'separate analysis')
 """)
 md("""
-Analytic cycles provide the rep reference. The simulated attacks share assumptions with the verifier. These numbers cannot establish camera accuracy, prove identity, or exclude a replay on a real screen. An independent evaluation should hold out entire consenting people, count reps manually, cover different devices and mobility levels and document false rejection complaints.
+The random cue accounts for most of the reduction in false acceptance here. The incremental classifier contribution is small. Analytic cycles provide the rep reference. The simulated attacks share assumptions with the verifier. These numbers cannot establish camera accuracy, prove identity, or exclude a replay on a real screen. An independent evaluation should hold out entire consenting people, count reps manually, cover different devices and mobility levels and document false rejection complaints.
 
 ## 4 · What does a fixed pool buy?
 
@@ -195,6 +209,14 @@ py(care[care.index("def write_metrics"):care.index("def run(")])
 py("""
 alloc = backtest(df, probs)
 info, details = write_metrics(df, out, grouped, ordinary, diagnostic, split, parity, alloc)
+# Guardrails and diminishing returns are identical across these three comparisons.
+# Each profile model also supplies the planning-days proxy in that scenario.
+paired = {}
+for label, forecast in form_predictions.items():
+    paired[label] = [r for r in backtest(df,forecast) if r['weight']==.65 and r['policy']=='proposed']
+paired['full'] = [r for r in alloc if r['weight']==.65 and r['policy']=='proposed']
+(out/'form_allocation.json').write_text(json.dumps(paired,indent=2,allow_nan=False))
+display(pd.DataFrame([dict(profile=k, **v) for k,rows in paired.items() for v in rows])[['profile','pool','longShare','longCoverageRM1','specialShare','maxRescuerShare']].round(4))
 table = pd.DataFrame(alloc)
 display(table[['policy','pool','weight','spend','rollover','longShare','longCoverage','longCoverageRM1',
                'specialShare','dogShare','maxRescuerShare','gini','careDaysPerRM']].round(4))
@@ -236,6 +258,20 @@ for name, options in {'participation':[.1,.5,1,2], 'unlock':[.05,.10,.20,.50],
         economics[f'{name} {option}'] = scenario(**{name:option})
 display(pd.DataFrame(economics).T.round(2))
 assert np.isclose(scenario()['gross'],648) and np.isclose(scenario()['care'],588.60)
+""")
+md("""
+### What would a sponsor need to cover if pass uptake falls?
+
+Keep the care share fixed. Assume a separate sponsor administration payment by fee-free bank transfer and RM10 for a shared service. This is a break-even calculation, with no evidence of willingness to pay.
+""")
+py("""
+stress = []
+for card in (False,True):
+    for rate in (0,0.5,1,2):
+        b = scenario(premium=rate,card=card,hosting=10)
+        stress.append(dict(card=card,premiumPct=rate,care=b['care'],balance=b['margin'],
+                           extraSponsorFee=max(0,-b['margin'])))
+display(pd.DataFrame(stress).round(2))
 """)
 md("""
 ## 6 · Pilot, limits and release checks

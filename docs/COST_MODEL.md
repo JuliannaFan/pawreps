@@ -55,3 +55,9 @@ The [browser implementation](../web/src/extras/economy.ts) and impact simulator 
 ## Sponsor controls
 
 Set a contract cap before the challenge opens. For a RM200 cap at RM0.20 per eligible completion, at most 1,000 completions draw funds. Beyond that the challenge may continue without sponsor credit. The simulator sizes the cap to each scenario. The proposed exposure is one 60-second challenge and optional participant sharing. Measure qualified completions, unique participants, share actions and documented care spending separately. Do not infer views, purchase intent, incremental sales or adoption outcomes from rep counts. Replay, demo, test, duplicate and unresolved attempts would be non-billable in a paid version.
+
+## Separate administration fee
+
+The simulator now includes a monthly shared-service expense and an optional administration payment from the sponsor. Care keeps the entire challenge deposit. The hypothetical fee is separate and paid by fee-free bank transfer. Break-even fee is the positive part of expenses plus care minus receipts excluding that fee.
+
+At 1,000 completions, 0.5% pass uptake and RM10 service cost, the bank scenario needs an additional RM23.15 to break even. No partner has agreed to pay it.

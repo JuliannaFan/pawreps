@@ -30,6 +30,7 @@ import {
   pct,
   pets,
 } from './core'
+import { enabled, validRoom, startRoom, finishRoom, type Ticket } from './rooms'
 import { startMotion, type Source, type Exercise, type Frame, type Result, TARGET } from './motion'
 import { useText, Art } from './ui'
 import { track } from './extras/pilot'
@@ -56,13 +57,17 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
     video = useRef<HTMLVideoElement>(null),
     stop = useRef<() => void>(() => {}),
     file = useRef<HTMLInputElement>(null)
+  const requested = query.get('room')
+  const room = enabled() && validRoom(requested) ? requested : ''
+  const version = useRef(0)
   function reset() {
+    version.current++
     stop.current()
     activate(null)
     show(null)
     if (file.current) file.current.value = ''
   }
-  function begin(source: Source, clip?: File) {
+  async function begin(source: Source, clip?: File) {
     if (!video.current || !canvas.current || active) return
     const id =
       globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
@@ -76,7 +81,19 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
       warn(message)
     }
     try {
+      const generation = ++version.current
+      let ticket: Ticket | undefined
+      if (room && source === 'camera') {
+        try {
+          ticket = await startRoom(room, exercise)
+        } catch (e) {
+          if (version.current === generation) onError(e instanceof Error ? e.message : 'Room unavailable')
+          return
+        }
+        if (version.current !== generation || !video.current || !canvas.current) return
+      }
       stop.current = startMotion({
+        ticket,
         exercise,
         source,
         file: clip,
@@ -84,12 +101,25 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
         canvas: canvas.current,
         onFrame: show,
         onError,
-        onFinish: (r) => {
+        onFinish: async (r) => {
           stop.current()
           const log = settle(useStore.getState().log, id, p, exercise, source, r)
           update({ log, selected: p.id })
           track('finish', { ...tags, reps: r.reps, score: r.score, decision: r.decision })
           liveStudy = source === 'camera' ? { id, result: r, exercise } : undefined
+          if (ticket) {
+            let message = 'Room result unavailable. Check the room before retrying.'
+            try {
+              const saved = await finishRoom(room, ticket, r)
+              message = 'Room result · ' + saved.status + ' · RM' + saved.left + ' left'
+            } catch {
+              /* Never retry a claim automatically. */
+            }
+            try {
+              sessionStorage.setItem('room:' + id, JSON.stringify({ room, message }))
+            } catch {}
+            if (generation !== version.current) return
+          }
           go('result?id=' + id)
         },
       })
@@ -100,7 +130,10 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
   useEffect(() => {
     const demo = query.get('demo')
     if (demo === 'trace' || demo === 'replay') begin(demo)
-    return () => stop.current()
+    return () => {
+      version.current++
+      stop.current()
+    }
   }, [])
   const demo = active === 'trace' || active === 'replay',
     left = Math.ceil(frame?.remaining ?? 60)
@@ -114,7 +147,7 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
           {t('switch')} <ArrowRight size={16} />
         </a>
       </div>
-      <div className="layout">
+      <div className={'layout ' + (active ? 'round-active' : '')}>
         <section className="stack">
           <div className="stage">
             <video muted playsInline ref={video} hidden={!active || demo} />
@@ -136,6 +169,11 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
               <span className="led" />
               {active ? sourceName[active] + (demo ? ' · Synthetic ×8' : '') : 'Camera off'}
             </div>
+            {frame && (
+              <div className="live-reps" aria-hidden="true">
+                {frame.reps} / {TARGET[exercise]} reps
+              </div>
+            )}
             <div className="clock">
               <Timer size={19} />
               {left === 60 ? '1:00' : '0:' + String(left).padStart(2, '0')}
@@ -238,9 +276,19 @@ export default function Challenge({ query }: { query: URLSearchParams }) {
             </>
           ) : (
             <>
+              {room && (
+                <p>
+                  Room round · Starting sends the exercise and a one-use ticket request. Finishing sends a
+                  count, visibility, score and hand-check outcome. No images or joint tracks leave this
+                  browser. Only anonymous results persist.{' '}
+                  <a className="link" href="#challenge">
+                    Play locally instead
+                  </a>
+                </p>
+              )}
               <button className="btn" onClick={() => begin('camera')}>
                 <Video size={19} />
-                {t('camera')}
+                {room ? 'Agree and start room camera' : t('camera')}
               </button>
               <input
                 ref={file}
@@ -310,8 +358,8 @@ export function Walk() {
         {run ? 'Pause' : tick === 60 ? 'Replay' : 'Play walk'}
       </button>
       <p>
-        In a mobile pilot we would request opt-in access to step totals, compare pace and device motion,
-        and discard route data.
+        In a mobile pilot we would request opt-in access to step totals, compare pace and device motion, and
+        discard route data.
       </p>
       <a className="link" href="#challenge">
         Try a verified workout <ArrowRight size={16} />

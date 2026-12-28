@@ -1,22 +1,68 @@
 import Papa from 'papaparse'
-import { scoreCare, type CareInput } from '../care'
+import { formFor, scoreCare, type CareInput } from '../care'
 
 export const purposes = ['Food', 'Vaccines', 'Spay care', 'Vet care'] as const
 export type Language = 'en' | 'ms' | 'zh'
 export type Listing = CareInput & { name: string; need: string; target: number; raised: number }
-export type Draft = Record<
-  | 'name'
-  | 'species'
-  | 'ageMonths'
-  | 'photos'
-  | 'special'
-  | 'sterilized'
-  | 'vaccinated'
-  | 'need'
-  | 'target'
-  | 'raised',
-  string
->
+// Hand-curated common choices. No listing records or label files are distributed.
+export const states: Record<string, string> = {
+  '41336': 'Johor',
+  '41325': 'Kedah',
+  '41367': 'Kelantan',
+  '41401': 'Kuala Lumpur',
+  '41415': 'Labuan',
+  '41324': 'Melaka',
+  '41332': 'Negeri Sembilan',
+  '41335': 'Pahang',
+  '41330': 'Perak',
+  '41380': 'Perlis',
+  '41327': 'Penang',
+  '41345': 'Sabah',
+  '41342': 'Sarawak',
+  '41326': 'Selangor',
+  '41361': 'Terengganu',
+}
+export const breeds: Record<string, Record<string, string>> = {
+  dog: {
+    307: 'Mixed breed',
+    109: 'Golden retriever',
+    141: 'Labrador retriever',
+    103: 'German shepherd',
+    20: 'Beagle',
+    60: 'Chihuahua',
+    119: 'Husky',
+    179: 'Poodle',
+    178: 'Pomeranian',
+    205: 'Shih tzu',
+  },
+  cat: {
+    266: 'Domestic shorthair',
+    265: 'Domestic medium hair',
+    264: 'Domestic longhair',
+    285: 'Persian',
+    292: 'Siamese',
+    251: 'British shorthair',
+    243: 'American shorthair',
+    276: 'Maine coon',
+    288: 'Ragdoll',
+    299: 'Tabby',
+    247: 'Bengal',
+  },
+}
+export type Draft = Partial<Record<'fee' | 'state' | 'gender' | 'breed', string>> &
+  Record<
+    | 'name'
+    | 'species'
+    | 'ageMonths'
+    | 'photos'
+    | 'special'
+    | 'sterilized'
+    | 'vaccinated'
+    | 'need'
+    | 'target'
+    | 'raised',
+    string
+  >
 export const columns: (keyof Draft)[] = [
   'name',
   'species',
@@ -33,6 +79,10 @@ export const columns: (keyof Draft)[] = [
 export function toDraft(p: Listing): Draft {
   const yesNo = (v?: boolean) => (v == null ? 'unknown' : v ? 'yes' : 'no')
   return {
+    state: p.state?.toString() ?? '',
+    gender: p.gender?.toString() ?? '',
+    breed: p.breed?.toString() ?? '',
+    fee: p.fee?.toString() ?? '',
     name: p.name,
     species: p.species,
     ageMonths: String(p.ageMonths),
@@ -68,9 +118,24 @@ export function parseDraft(row: Partial<Draft>): Listing {
   if (!need) throw Error('Use Food, Vaccines, Spay care or Vet care.')
   const target = whole('target', 1, 100000)
   const raised = whole('raised', 0, target)
+  const detail = {
+    state: row.state ? whole('state', 41324, 41415) : undefined,
+    gender: row.gender ? whole('gender', 1, 3) : undefined,
+    fee: row.fee ? whole('fee', 0, 100000) : undefined,
+    breed: row.breed ? whole('breed', 1, 307) : undefined,
+  }
+  if (detail.state && !states[detail.state]) throw Error('Select a listed Malaysian state.')
+  if (
+    detail.breed &&
+    !(species === 'dog'
+      ? detail.breed <= 240 || detail.breed === 307
+      : detail.breed >= 241 && detail.breed <= 306)
+  )
+    throw Error('Breed code does not match species.')
   return {
     name,
     species,
+    ...detail,
     ageMonths: whole('ageMonths', 0, 360),
     photos: whole('photos', 0, 100),
     special: !!flag('special'),
@@ -192,6 +257,7 @@ export function offlinePage(p: Listing, lang: Language) {
   )
 }
 export type BatchRow = {
+  model: string
   row: number
   name: string
   score: number | string
@@ -221,6 +287,7 @@ export function parseBatch(csv: string): BatchRow[] {
       return {
         row,
         name: p.name,
+        model: formFor(p),
         score: s.score,
         careDays: s.days,
         p30: +s.p30.toFixed(5),
@@ -231,6 +298,7 @@ export function parseBatch(csv: string): BatchRow[] {
       return {
         row,
         name: '',
+        model: '',
         score: '',
         careDays: '',
         p30: '',

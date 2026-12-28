@@ -169,6 +169,10 @@ export function ResultPage({ id }: { id: string }) {
         </a>
       </section>
     )
+  let shared
+  try {
+    shared = JSON.parse(sessionStorage.getItem('room:' + id) || 'null')
+  } catch {}
   const label = e.reward ? 'Unlocked' : e.decision === 'pass' ? 'Limit reached' : t(e.decision)
   const gap = p.target - raised(p, s.log)
   return (
@@ -179,6 +183,19 @@ export function ResultPage({ id }: { id: string }) {
           <img src={p.image} className="winner" alt={p.name} />
           <h1>{e.reward ? 'RM1 ' + t('result') + ' ' + p.name + '!' : label}</h1>
           <p>{e.reason}</p>
+          {e.source === 'camera' && !!e.reward && !shared && (
+            <a className="link" href="#teams">
+              Add a move to a friend relay →
+            </a>
+          )}
+          {shared && (
+            <p>
+              {shared.message}{' '}
+              <a className="link" href={'#teams?room=' + shared.room}>
+                Room scoreboard →
+              </a>
+            </p>
+          )}
           <div className="scores">
             <div>
               <b>{e.reps}</b>
@@ -280,8 +297,8 @@ export function ResultPage({ id }: { id: string }) {
             <>
               <h2>No funds released</h2>
               <p>
-                Reviews keep the simulated credit on hold. A rejected set earns no credit. A real review
-                would require shelter oversight.
+                Reviews keep the simulated credit on hold. A rejected set earns no credit. A real review would
+                require shelter oversight.
               </p>
               <a className="btn" href={'#challenge?demo=trace&ex=' + e.exercise}>
                 Run Judge Demo Trace
@@ -321,8 +338,8 @@ export function Ledger() {
         <div className="eyebrow">Transparency · Local simulation</div>
         <h1>Sponsor ledger</h1>
         <p>
-          Fern & Field is a fictional sponsor. Nothing is charged or paid out. Every amount below belongs
-          to this browser.
+          Fern & Field is a fictional sponsor. Nothing is charged or paid out. Every amount below belongs to
+          this browser.
         </p>
       </div>
       <div className="cards">
@@ -352,8 +369,7 @@ export function Ledger() {
                 {pets.find((p) => p.id === e.pet)?.name} · {exName[e.exercise]} × {e.reps}
               </b>
               <small>
-                {new Date(e.time).toLocaleString()} · {sourceName[e.source]} · {pct(e.score)} ·{' '}
-                {e.decision}
+                {new Date(e.time).toLocaleString()} · {sourceName[e.source]} · {pct(e.score)} · {e.decision}
               </small>
               {!!e.match && (
                 <small>
@@ -382,8 +398,8 @@ export function Ledger() {
           <h2>Reserved slots</h2>
           <p>
             The RM100 pool reserves at least 25% for special care and 20% for each species. No shelter may
-            take more than 35%. These rules apply to reservations. Actual unlocks depend on who
-            participants choose.
+            take more than 35%. These rules apply to reservations. Actual unlocks depend on who participants
+            choose.
           </p>
           {pets.map((p) => (
             <div className="row" key={p.id}>
@@ -406,8 +422,8 @@ export function Ledger() {
             once. Review, replay and file previews earn zero. Only live passes build a streak.
           </p>
           <p>
-            Opening pet balances are fictional prior support, separate from the pool. Matches skip the
-            sponsor pool and stop at the remaining need.
+            Opening pet balances are fictional prior support, separate from the pool. Matches skip the sponsor
+            pool and stop at the remaining need.
           </p>
           <p>
             In production, the sponsor would pre-fund a cap. A server would validate signed sessions and

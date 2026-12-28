@@ -25,7 +25,7 @@ try {
       let worst=0
       for (let i=0; i<50; i++){
         const pet = {species:i%2?'cat':'dog', ageMonths:i*3, photos:i%10,
-          special:i%3===0, description:'🐶 二语测试'+' test'.repeat(i), sterilized:i%5===0}
+          special:i%3===0,...(i%4<2?{state:41326,gender:1,fee:i,breed:i%2?266:307}:{}), description:'🐶 二语测试'+' test'.repeat(i), sterilized:i%5===0}
         const a=scoreCare(pet), b=await scoreCareOnnx(pet)
         const err=Math.max(Math.abs(a.p30-b.p30),Math.abs(a.p100-b.p100))
         if(a.days!==b.days || a.score!==b.score) throw new Error('displayed score mismatch')

@@ -145,6 +145,7 @@ export const more: Record<string, string> = {
   premium: 'Digital pet',
   shelter: 'Shelter tools',
   simulator: 'Impact & cost',
+  evidence: 'Judge dashboard',
   models: 'Model cards',
   pilot: 'Pilot study',
   walk: 'Dog walk',
@@ -178,11 +179,7 @@ export function Header({ page }: { page: string }) {
             <Flame size={20} fill="#ff8c45" stroke="#b3470a" />
             {streak(s.log)}
             <span>
-              {s.lang === 'zh'
-                ? '天'
-                : s.lang === 'ms'
-                  ? ' hari'
-                  : ' day' + (streak(s.log) === 1 ? '' : 's')}
+              {s.lang === 'zh' ? '天' : s.lang === 'ms' ? ' hari' : ' day' + (streak(s.log) === 1 ? '' : 's')}
             </span>
           </a>
           <Modal
@@ -194,10 +191,7 @@ export function Header({ page }: { page: string }) {
             <div className="stack">
               <label>
                 Language · Main screens
-                <select
-                  value={s.lang}
-                  onChange={(e) => update({ lang: e.target.value as typeof s.lang })}
-                >
+                <select value={s.lang} onChange={(e) => update({ lang: e.target.value as typeof s.lang })}>
                   <option value="en">English</option>
                   <option value="ms">Bahasa Melayu</option>
                   <option value="zh">中文</option>
@@ -205,11 +199,7 @@ export function Header({ page }: { page: string }) {
               </label>
               {(['contrast', 'calm', 'large'] as const).map((k, i) => (
                 <label className="check" key={k}>
-                  <input
-                    type="checkbox"
-                    checked={s[k]}
-                    onChange={(e) => update({ [k]: e.target.checked })}
-                  />
+                  <input type="checkbox" checked={s[k]} onChange={(e) => update({ [k]: e.target.checked })} />
                   {['High contrast', 'Calm mode · reduce animation', 'Larger text'][i]}
                 </label>
               ))}
@@ -262,8 +252,8 @@ export function Header({ page }: { page: string }) {
           <li>
             <b>Follow RM1</b>
             <p>
-              Check the simulated ledger, try a match and download a card. Then test a replay that misses
-              the cue.
+              Check the simulated ledger, try a match and download a card. Then test a replay that misses the
+              cue.
             </p>
           </li>
         </ol>
@@ -277,6 +267,9 @@ export function Header({ page }: { page: string }) {
           >
             Run Judge Demo Trace <Play size={17} />
           </button>
+          <a className="link" href="#evidence" onClick={() => guide(false)}>
+            Open judge dashboard <ArrowRight size={16} />
+          </a>
           <a onClick={() => guide(false)} href="#models" className="link">
             See validation and limitations <ArrowRight size={16} />
           </a>
@@ -476,8 +469,8 @@ export function Home() {
             {p.name} has waited {p.waited} days.
           </h2>
           <p>
-            CareNeed estimates a {pct(cs.p100)} chance of a long wait for a profile like this one. The
-            queue also gives overlooked pets a turn.
+            CareNeed estimates a {pct(cs.p100)} chance of a long wait for a profile like this one. The queue
+            also gives overlooked pets a turn.
           </p>
           <a href="#models" className="link">
             Explore the models <ArrowRight size={17} />
@@ -514,12 +507,11 @@ export function Facts({ pet: p }: { pet: Pet }) {
       </p>
       <ol>
         <li>
-          <b>CareNeed {c.score}/100.</b> Estimated {c.days} care days from listing. {pct(c.p30)}{' '}
-          probability of waiting over 30 days and {pct(c.p100)} in the longest wait group.
+          <b>CareNeed {c.score}/100.</b> Estimated {c.days} care days from listing. {pct(c.p30)} probability
+          of waiting over 30 days and {pct(c.p100)} in the longest wait group.
         </li>
         <li>
-          Already waiting {p.waited} days, with {p.exposure} recent spotlight views.{' '}
-          {c.reasons.join(' · ')}.
+          Already waiting {p.waited} days, with {p.exposure} recent spotlight views. {c.reasons.join(' · ')}.
         </li>
         <li>
           {p.special ? 'Included in the special-care reserve.' : 'Included in the species reserve.'} RM
@@ -527,8 +519,8 @@ export function Facts({ pet: p }: { pet: Pet }) {
         </li>
       </ol>
       <p>
-        RM{p.target} for {p.need.toLowerCase()} · RM{p.target - raised(p, log)} still needed. Estimated
-        days use historical wait bands, not a countdown.
+        RM{p.target} for {p.need.toLowerCase()} · RM{p.target - raised(p, log)} still needed. Estimated days
+        use historical wait bands, not a countdown.
       </p>
     </div>
   )

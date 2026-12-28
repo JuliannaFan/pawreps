@@ -1,6 +1,8 @@
-import data from '../../models/care.json'
+import quick from '../../models/quick/care.json'
+import detail from '../../models/detail/care.json'
+import detailURL from '../../models/detail/care.onnx?url'
 import metrics from '../../models/metrics.json'
-import modelUrl from '../../models/care.onnx?url'
+import modelUrl from '../../models/quick/care.onnx?url'
 import ortMjsUrl from '../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url'
 import ortWasmUrl from '../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url'
 
@@ -36,44 +38,45 @@ export type CareScore = {
 
 export const careMetrics = metrics
 
-// Impute omitted form fields at scoring time only. These assumptions are listed in docs/CARE.md.
+export const formFor = (p: CareInput) =>
+  [p.state, p.gender, p.fee, p.breed].every((v) => v != null) ? 'detail' : 'quick'
+const modelFor = (p: CareInput) => (formFor(p) === 'detail' ? detail : quick)
+// Unused inputs have no independent splits. Use precisely the notebook schema.
 export function vectorize(p: CareInput) {
   const flag = (v?: boolean) => (v == null ? 3 : v ? 1 : 2)
-  const txt = p.description?.trim() || ''
-  const colors = p.colors ?? [1, 0, 0]
+  const extended = formFor(p) === 'detail'
   const fields: Record<string, number> = {
     Type: p.species === 'dog' ? 1 : 2,
     Age: p.ageMonths,
-    Breed1: p.breed ?? (p.species === 'dog' ? 307 : 266),
-    Breed2: p.secondBreed ?? 0,
-    Gender: p.gender ?? 2,
-    Color1: colors[0],
-    Color2: colors[1],
-    Color3: colors[2],
-    MaturitySize: p.size ?? 2,
-    FurLength: p.furLength ?? 1,
+    Breed1: extended ? p.breed! : p.species === 'dog' ? 307 : 266,
+    Breed2: 0,
+    Gender: extended ? p.gender! : 2,
+    Color1: 1,
+    Color2: 0,
+    Color3: 0,
+    MaturitySize: 2,
+    FurLength: 1,
     Vaccinated: flag(p.vaccinated),
-    Dewormed: flag(p.dewormed),
+    Dewormed: 3,
     Sterilized: flag(p.sterilized),
     Health: p.special ? 2 : 1,
-    Quantity: p.quantity ?? 1,
-    Fee: p.fee ?? 0,
-    State: p.state ?? 41326,
-    Characters: [...txt].length,
-    Words: txt ? txt.split(/\s+/u).length : 0,
+    Quantity: 1,
+    Fee: extended ? p.fee! : 0,
+    State: extended ? p.state! : 41326,
+    Characters: 0,
+    Words: 0,
     PhotoAmt: p.photos,
-    VideoAmt: p.videos ?? 0,
+    VideoAmt: 0,
   }
-  return data.features.map((name) => {
+  return modelFor(p).features.map((name) => {
     const value = fields[name]
-    if (!Number.isFinite(value) || value < 0)
-      throw new Error('Invalid input for ' + name)
+    if (!Number.isFinite(value) || value < 0) throw new Error('Invalid input for ' + name)
     return Math.round(value)
   })
 }
 
 // Same roots, nodes and calibration parameters as care.onnx. Avoid loading Wasm on the homepage.
-export function careProbabilities(x: number[]): number[] {
+export function careProbabilities(x: number[], data = quick): number[] {
   const logits = [0, 0, 0, 0, 0]
   for (let i = 0; i < data.roots.length; i++) {
     let node = data.nodes[data.roots[i]]
@@ -95,15 +98,13 @@ function describe(p: CareInput, probs: number[]): CareScore {
   const facts: Record<string, string> = {
     Age: p.ageMonths + (p.ageMonths === 1 ? ' month old' : ' months old'),
     Type: p.species === 'cat' ? 'Cat profile' : 'Dog profile',
-    PhotoAmt:
-      p.photos + (p.photos === 1 ? ' listing photo' : ' listing photos'),
+    PhotoAmt: p.photos + (p.photos === 1 ? ' listing photo' : ' listing photos'),
     Health: p.special ? 'Special care flagged' : 'No special care flagged',
   }
-  if (p.vaccinated != null)
-    facts.Vaccinated = p.vaccinated ? 'Vaccinated' : 'Unvaccinated'
-  if (p.sterilized != null)
-    facts.Sterilized = p.sterilized ? 'Sterilized' : 'Unsterilized'
+  if (p.vaccinated != null) facts.Vaccinated = p.vaccinated ? 'Vaccinated' : 'Unvaccinated'
+  if (p.sterilized != null) facts.Sterilized = p.sterilized ? 'Sterilized' : 'Unsterilized'
   // Display facts sorted by global split gain, never a causal or medical explanation.
+  const data = modelFor(p)
   const reasons = data.features
     .map((key, i) => ({ fact: facts[key], gain: data.gain[i] }))
     .filter((x) => x.fact && x.gain > 0)
@@ -121,39 +122,40 @@ function describe(p: CareInput, probs: number[]): CareScore {
 }
 
 export function scoreCare(p: CareInput): CareScore {
-  return describe(p, careProbabilities(vectorize(p)))
+  return describe(p, careProbabilities(vectorize(p), modelFor(p)))
 }
 
-async function startSession() {
+async function startSession(url: string) {
   const ort = await import('onnxruntime-web/wasm')
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmPaths = {
     mjs: new URL(ortMjsUrl, document.baseURI).href,
     wasm: new URL(ortWasmUrl, document.baseURI).href,
   }
-  const session = await ort.InferenceSession.create(modelUrl, {
+  const session = await ort.InferenceSession.create(url, {
     executionProviders: ['wasm'],
   })
   return { ort, session }
 }
-let active: ReturnType<typeof startSession> | undefined
+const sessions = new Map<string, ReturnType<typeof startSession>>()
 
 export async function scoreCareOnnx(p: CareInput): Promise<CareScore> {
   const x = vectorize(p)
-  active ??= startSession().catch((error) => {
-    active = undefined
-    throw error
-  })
+  const url = formFor(p) === 'detail' ? detailURL : modelUrl
+  const active =
+    sessions.get(url) ??
+    startSession(url).catch((error) => {
+      sessions.delete(url)
+      throw error
+    })
+  sessions.set(url, active)
   const { ort, session } = await active
   const result = await session.run({
     X: new ort.Tensor('float32', Float32Array.from(x), [1, x.length]),
   })
   const probs = Array.from(result.probabilities.data as Float32Array)
-  const js = careProbabilities(x)
-  if (
-    probs.length !== 5 ||
-    probs.some((v, i) => !(Math.abs(v - js[i]) < metrics.parity.tolerance))
-  ) {
+  const js = careProbabilities(x, modelFor(p))
+  if (probs.length !== 5 || probs.some((v, i) => !(Math.abs(v - js[i]) < metrics.parity.tolerance))) {
     throw new Error('CareNeed portable model mismatch')
   }
   return describe(p, probs)

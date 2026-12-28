@@ -59,6 +59,7 @@ test('small screens, semantic controls, critical accessibility', async ({ page }
     'premium',
     'shelter',
     'simulator',
+    'evidence',
     'models',
     'walk',
     'about',
@@ -71,9 +72,7 @@ test('small screens, semantic controls, critical accessibility', async ({ page }
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
     for (const v of violations)
-      issues.push(
-        route + ' ' + v.id + ' ' + v.nodes.map((x) => x.target + ' ' + x.failureSummary).join(' '),
-      )
+      issues.push(route + ' ' + v.id + ' ' + v.nodes.map((x) => x.target + ' ' + x.failureSummary).join(' '))
   }
   expect(issues).toEqual([])
 })
@@ -82,4 +81,29 @@ test('fresh inputs evaluate locally and a sample widget opens the right challeng
   await expect(page.getByText('ONNX · checked')).toBeVisible({ timeout: 25000 })
   await page.goto('./widget.html?pet=nori')
   await expect(page.locator('pawreps-widget a:visible')).toHaveAttribute('href', /pet=nori/)
+})
+test('detailed shelter form checks ONNX and clears breed on species switch', async ({ page }) => {
+  await page.goto('./#shelter?pet=milo')
+  await page.getByText('Improve the estimate', { exact: false }).click()
+  await page.getByLabel('Malaysian state').selectOption('41326')
+  await page.getByLabel('Adoption fee').fill('0')
+  await page.getByLabel('Sex', { exact: false }).selectOption('1')
+  await page.getByLabel('Primary breed').selectOption('109')
+  await expect(page.getByText('Detailed model · 10 fields')).toBeVisible()
+  await expect(page.getByText('ONNX · checked')).toBeVisible({ timeout: 25000 })
+  await page.getByLabel('Species', { exact: false }).selectOption('cat')
+  await expect(page.getByLabel('Primary breed')).toHaveValue('')
+  await expect(page.getByText('Quick model · 6 fields')).toBeVisible()
+})
+test('judge device check, shared cost stress test and relay', async ({ page }) => {
+  await page.goto('./#evidence')
+  await page.getByRole('button', { name: 'Run on this device' }).click()
+  await expect(page.getByText(/Both models matched/)).toBeVisible({ timeout: 25000 })
+  await page.goto('./#simulator')
+  await page.getByText('Stress test a shared campaign').click()
+  await page.getByRole('button', { name: /Try 0.5%/ }).click()
+  await expect(page.getByText(/Break-even sponsor/)).toContainText('RM23.15')
+  await page.goto('./#teams?relay=01234567890123456789012345678901&marks=jsr')
+  await expect(page.getByText(/Pass a challenge to a friend/)).toContainText('3 of 10')
+  await expect(page.getByText('Only the exercise sequence', { exact: false })).toBeVisible()
 })

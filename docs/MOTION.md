@@ -98,3 +98,7 @@ The [study loader](../ml/verification_study.py) checks file schema, consent, sam
 The [Apache license](../web/public/pose/LICENSE) and [MIT/BSD notices](../web/public/pose/NOTICE.txt) accompany the static site. The Lite bundle SHA-256 is `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`.
 
 Independent gzip-9 sizes without filenames or timestamps are 4,955,705 bytes for the Lite model, 39,623 for the JavaScript module, 2,949,251 for the SIMD runtime pair or 2,945,861 for its fallback, and 696 for the classifier JSON. These are component measurements. Actual transfer depends on server compression. Only one WASM variant loads for camera or clip processing. Judge traces require neither the pose weights nor WASM.
+
+## Version 2 comparison
+
+Of the 180 simulated attacks, 91 passed count and visibility checks, 11 also met the cue and 10 also passed the classifier. Of 90 genuine-class simulations the withheld counts were 0, 8 and 8. Most of the observed improvement came from the cue. One additional block provides little evidence of generalization. Before funding a real campaign compare all three checks with manual counts, unseen participants and separate replay trials.

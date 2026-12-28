@@ -1,6 +1,6 @@
 # PawReps
 
-[Open the live demo](https://juliannafan.github.io/pawreps/) · [Try an eight-second trace](https://juliannafan.github.io/pawreps/#challenge?demo=trace) · [Run the public Kaggle notebook](https://www.kaggle.com/code/julianna66/pawreps-care-motion-and-allocation)
+[Judge dashboard](https://juliannafan.github.io/pawreps/#evidence) · [Open the live demo](https://juliannafan.github.io/pawreps/) · [Try an eight-second trace](https://juliannafan.github.io/pawreps/#challenge?demo=trace) · [Run the public Kaggle notebook](https://www.kaggle.com/code/julianna66/pawreps-care-motion-and-allocation)
 
 [Watch the 80-second walkthrough](https://youtu.be/rerzcKb37rg) · [Project writeup](docs/WRITEUP.md) · [Storyboard and transcript](docs/DEMO_VIDEO_SCRIPT.md) · [Original art and prompts](docs/ART.md)
 
@@ -9,6 +9,12 @@
 Pick a buddy. Do squats, jumping jacks or seated raises for one minute. A local pose estimator counts reps and checks a timed hand response. Passing a set unlocks one simulated ringgit from a capped sponsor pool. Guests can inspect the receipt, match it and share a QR card.
 
 **Demo boundary** · Fictional profiles and sponsor, simulated payments, local per-browser progress. No authentication, server inference or paid API key. The historical listing model is trained on Kaggle data. Motion classification uses synthetic signals. No pilot results, sponsorship or financial transfers are claimed.
+
+## What changed in version 2
+
+[Judge dashboard](https://juliannafan.github.io/pawreps/#evidence) · [29-second feature update](https://juliannafan.github.io/pawreps/update.mp4) · [Mobile preview](docs/gallery/evidence-mobile.png) · [Optional room service](docs/ROOMS.md)
+
+The quick and detailed forms have separate models with grouped AUCs of 0.68264 and 0.73162. With the earlier defaults, the full model reached 0.67050 on the same reduced inputs. The dashboard measures local inference and compares the checks. The simulator shows the fee needed to break even. The static site supports friend relays via links. A separate Node service supports anonymous rooms, expiring rounds and a shared simulated budget.
 
 ## Two-minute check
 
@@ -42,7 +48,7 @@ End-to-end tests use installed Chrome. To use managed Chromium, install it with 
 
 ### Release checks
 
-The release passed 24 Vitest tests and seven Python tests. All five end-to-end checks passed locally and against the deployed site. They cover the receipt and simulated match, missed cue, denied camera, small-screen accessibility checks and scoring a fresh listing. These are software checks. No real participant performance is inferred.
+The release passed 27 Vitest tests, three server tests and seven Python tests. All seven end-to-end checks passed locally and against the deployed site. They cover the receipt and simulated match, missed cue, denied camera, small-screen accessibility checks and scoring a fresh listing. These are software checks. No real participant performance is inferred.
 
 ## Reproduce the analysis
 
@@ -52,17 +58,18 @@ The [self-contained CPU notebook](notebook/pawreps_kaggle.ipynb) runs against th
 # From repository root
 python -m pip install -r ml/requirements.txt
 python ml/train_care_need.py /path/to/petfinder-adoption-prediction/train/train.csv --out /tmp/pawreps-models
+python ml/form_models.py /path/to/petfinder-adoption-prediction/train/train.csv /tmp/pawreps-models
 python ml/train_verification.py --out /tmp/pawreps-models
 python -m unittest discover -s ml -p 'test_care.py'
 ```
 
 | Decision | Evidence | Limit |
 |---|---|---|
-| [CareNeed](docs/CARE.md) | 14,993 listings, 5,595 groups. Five-fold grouped AUC 0.74694, RPS 0.14604, QWK 0.25299, ECE 0.00891 | Calibrated wait bands at listing. Time proxies and short-form defaults are assumptions. Equal-size groups can split differently across environments. |
+| [CareNeed](docs/CARE.md) | 14,993 listings, 5,595 groups. Full-record five-fold grouped AUC 0.74694, RPS 0.14604, QWK 0.25299, ECE 0.00891 | Calibrated wait bands at listing. Time proxies and short-form defaults are assumptions. Equal-size groups can split differently across environments. |
 | [Motion](docs/MOTION.md) | 270 held-out synthetic sessions. False acceptance 10/180, false rejection 8/90 including reviews | Real-person validation pending. Browser state can be altered and is unsuitable for real settlement. |
 | [Allocation](models/metrics.json) | In a simulated RM1,000 pool, 62.5% went to historical long waits, reaching 14.8% of long waits with at least RM1 | The notebook uses constrained optimization. The demo reserves whole RM1 slots with a greedy rule for six fictional pets. Participant choices determine claims. |
 
-Python ONNX parity was within 1.993 × 10⁻⁷ absolute error across all five probabilities. The 209,705-byte ONNX and the companion JavaScript tree table are both from the public run. Camera assets load only when needed. A precomputed score is never substituted for a newly entered listing.
+Python ONNX parity was within 1.993 × 10⁻⁷ absolute error across all five probabilities. The app uses the two form-specific pairs from the public run. The 209,705-byte ONNX file is the full-record reference. Camera assets load only when needed. A precomputed score is never substituted for a newly entered listing.
 
 ## Economics and pilot
 

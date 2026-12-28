@@ -11,9 +11,11 @@ import {
   CheckCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { scoreCare, scoreCareOnnx, type CareScore } from './care'
+import { formFor, scoreCare, scoreCareOnnx, type CareScore } from './care'
 import { pets, raised, pct, useStore, capacity, download, urlFor, type Pet } from './core'
 import {
+  breeds,
+  states,
   parseBatch,
   toCsv,
   parseDraft,
@@ -32,6 +34,10 @@ import './shelter.css'
 const languages: Language[] = ['en', 'ms', 'zh']
 const names = { en: 'English', ms: 'Bahasa Melayu', zh: '中文' }
 const fresh: Draft = {
+  fee: '',
+  state: '',
+  gender: '',
+  breed: '',
   name: '',
   species: 'dog',
   ageMonths: '24',
@@ -69,18 +75,13 @@ function Widget({ pet }: { pet: Pet }) {
           <Code2 size={16} aria-hidden />
           Copy widget code
         </button>
-        <a
-          className="link"
-          href={'./widget.html?pet=' + pet.id}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="link" href={'./widget.html?pet=' + pet.id} target="_blank" rel="noopener noreferrer">
           Open example <ExternalLink size={15} aria-hidden />
         </a>
       </div>
       <small>
-        Only the six synthetic buddies have a sponsor allocation. Use the deployed site's code when
-        embedding on another website.
+        Only the six synthetic buddies have a sponsor allocation. Use the deployed site's code when embedding
+        on another website.
       </small>
     </section>
   )
@@ -140,8 +141,9 @@ function LiveScore({ profile: p }: { profile: Listing }) {
       </div>
       <p>{s.reasons.join(' · ')}</p>
       <small>
-        {s.synthetic ? 'Synthetic training data. ' : ''}The model estimates waiting time from listing
-        details. Care costs and donations don’t affect this score. Omitted fields use defaults.
+        {s.synthetic ? 'Synthetic training data. ' : ''}The model estimates waiting time from listing details.
+        Care costs and donations don’t affect this score.{' '}
+        <strong>{formFor(p) === 'detail' ? 'Detailed model · 10 fields' : 'Quick model · 6 fields'}</strong>
       </small>
       {current && !current.onnx && (
         <small>Could not verify ONNX. Showing the same decision trees in JavaScript.</small>
@@ -238,8 +240,8 @@ function Batch() {
         <FileSpreadsheet aria-hidden />
       </div>
       <p>
-        Download the example and replace the two sample rows. Keep the header. Each record is scored in
-        this tab using the JavaScript export of CareNeed.
+        Download the example and replace the two sample rows. Keep the header. Each record is scored in this
+        tab using the JavaScript export of CareNeed.
       </p>
       <div className="sh-row">
         <button
@@ -325,10 +327,10 @@ export default function Shelter({ query }: { query: URLSearchParams }) {
   }
   function bind(k: keyof Draft) {
     return {
-      value: draft[k],
+      value: draft[k] ?? '',
       onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         change(true)
-        set({ ...draft, [k]: e.target.value })
+        set({ ...draft, ...(k === 'species' ? { breed: '' } : {}), [k]: e.target.value })
       },
     }
   }
@@ -380,8 +382,8 @@ export default function Shelter({ query }: { query: URLSearchParams }) {
         <span className="eyebrow">Shelter tools</span>
         <h1>Plan a care campaign</h1>
         <p>
-          Estimate a pet’s wait, prepare a fundraiser or score a list. Profiles stay in this tab. All
-          funding is simulated.
+          Estimate a pet’s wait, prepare a fundraiser or score a list. Profiles stay in this tab. All funding
+          is simulated.
         </p>
       </div>
       <div className="sh-switch">
@@ -470,6 +472,60 @@ export default function Shelter({ query }: { query: URLSearchParams }) {
                   <input type="number" min="0" max={draft.target} {...bind('raised')} />
                 </label>
               </div>
+              <details className="sh-extra">
+                <summary>Improve the estimate · 4 optional fields</summary>
+                <p>
+                  Complete all four to switch models. If a breed is missing, leave it blank to keep the quick
+                  estimate.
+                </p>
+                <div className="sh-grid sh-fields">
+                  <label>
+                    Malaysian state
+                    <select {...bind('state')}>
+                      <option value="">Unknown</option>
+                      {Object.entries(states)
+                        .sort((a, b) => a[1].localeCompare(b[1]))
+                        .map(([v, k]) => (
+                          <option key={v} value={v}>
+                            {k}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Adoption fee (RM)
+                    <input type="number" min="0" max="100000" placeholder="0 if free" {...bind('fee')} />
+                  </label>
+                  <label>
+                    Sex
+                    <select {...bind('gender')}>
+                      <option value="">Unknown</option>
+                      <option value="1">Male</option>
+                      <option value="2">Female</option>
+                      <option value="3">Mixed group</option>
+                    </select>
+                  </label>
+                  <label>
+                    Primary breed
+                    <select {...bind('breed')}>
+                      <option value="">Unknown or other</option>
+                      {Object.entries(breeds[draft.species])
+                        .sort((a, b) => a[1].localeCompare(b[1]))
+                        .map(([v, k]) => (
+                          <option key={v} value={v}>
+                            {k}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+                <p role="status">
+                  {[draft.state, draft.fee, draft.gender, draft.breed].filter(Boolean).length}/4 complete ·{' '}
+                  {profile && formFor(profile) === 'detail'
+                    ? 'Detailed model active'
+                    : 'Quick model until complete'}
+                </p>
+              </details>
               {approved ? (
                 <small>
                   <CheckCircle size={15} aria-hidden /> Sample buddy. Editing any fact creates a private

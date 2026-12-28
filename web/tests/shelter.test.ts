@@ -92,3 +92,26 @@ describe('Local pilot', () => {
     expect(rows.size).toBe(0)
   })
 })
+
+import { formFor, vectorize } from '../src/care'
+it('uses detailed scoring only with all four fields, including a zero fee', () => {
+  const detail = { ...draft, state: '41326', fee: '0', gender: '1', breed: '307' }
+  const pet = parseDraft(detail)
+  expect(formFor(pet)).toBe('detail')
+  expect(formFor(parseDraft({ ...detail, fee: '' }))).toBe('quick')
+  expect(toDraft(pet)).toEqual(detail)
+  expect(parseBatch(toCsv([detail]))[0].model).toBe('detail')
+  expect(parseBatch(toCsv([detail]))[0].score).toBe(scoreCare(pet).score)
+  expect(() => parseDraft({ ...detail, breed: '266' })).toThrow(/Breed/)
+  expect(() => parseDraft({ ...detail, state: '41329' })).toThrow(/state/)
+})
+it('keeps the sponsor administration fee separate from care', () => {
+  const s = { ...base, service: 10, premium: 0.5 }
+  const b = estimate(s)
+  expect(b.breakEvenFee).toBe(23.15)
+  expect(estimate({ ...s, administration: b.breakEvenFee })).toMatchObject({ margin: 0, care: b.care })
+})
+
+it('holds back all optional values until the four-field extension is complete',()=>{
+ expect(vectorize({...p,breed:109,gender:1,fee:90})).toEqual(vectorize(p))
+})

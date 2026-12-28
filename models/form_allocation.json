@@ -1,0 +1,98 @@
+{
+  "quick": [
+    {
+      "policy": "proposed",
+      "pool": 1000,
+      "weight": 0.65,
+      "spend": 1000.0,
+      "rollover": 0.0,
+      "longShare": 0.495,
+      "longCoverage": 0.11794138670478914,
+      "longCoverageRM1": 0.11794138670478914,
+      "gini": 0.9333022076969252,
+      "careDaysPerRM": 0.41574055365994433,
+      "specialShare": 0.25,
+      "dogShare": 0.61,
+      "maxRescuerShare": 0.015
+    },
+    {
+      "policy": "proposed",
+      "pool": 10000,
+      "weight": 0.65,
+      "spend": 10000.0,
+      "rollover": 0.0,
+      "longShare": 0.3838,
+      "longCoverage": 0.7095544436502264,
+      "longCoverageRM1": 0.7095544436502264,
+      "gini": 0.5825504302007604,
+      "careDaysPerRM": 0.40273432033261153,
+      "specialShare": 0.25,
+      "dogShare": 0.5909,
+      "maxRescuerShare": 0.0184
+    }
+  ],
+  "detail": [
+    {
+      "policy": "proposed",
+      "pool": 1000,
+      "weight": 0.65,
+      "spend": 1000.0,
+      "rollover": 0.0,
+      "longShare": 0.616,
+      "longCoverage": 0.14581844174410294,
+      "longCoverageRM1": 0.14581844174410294,
+      "gini": 0.9338344560795038,
+      "careDaysPerRM": 0.4216837346862598,
+      "specialShare": 0.25,
+      "dogShare": 0.721,
+      "maxRescuerShare": 0.033
+    },
+    {
+      "policy": "proposed",
+      "pool": 10000,
+      "weight": 0.65,
+      "spend": 10000.0,
+      "rollover": 0.0,
+      "longShare": 0.4125,
+      "longCoverage": 0.7302835358589469,
+      "longCoverageRM1": 0.7302835358589469,
+      "gini": 0.6035380777696259,
+      "careDaysPerRM": 0.40258695092352725,
+      "specialShare": 0.25,
+      "dogShare": 0.5727,
+      "maxRescuerShare": 0.0148
+    }
+  ],
+  "full": [
+    {
+      "policy": "proposed",
+      "pool": 1000,
+      "weight": 0.65,
+      "spend": 1000.0,
+      "rollover": 0.0,
+      "longShare": 0.625,
+      "longCoverage": 0.14796283059328091,
+      "longCoverageRM1": 0.14796283059328091,
+      "gini": 0.9338344560795038,
+      "careDaysPerRM": 0.42240739668098226,
+      "specialShare": 0.25,
+      "dogShare": 0.72,
+      "maxRescuerShare": 0.028
+    },
+    {
+      "policy": "proposed",
+      "pool": 10000,
+      "weight": 0.65,
+      "spend": 10000.0,
+      "rollover": 0.0,
+      "longShare": 0.43296334823909627,
+      "longCoverage": 0.740052418394091,
+      "longCoverageRM1": 0.740052418394091,
+      "gini": 0.6162362509905293,
+      "careDaysPerRM": 0.4034920292643175,
+      "specialShare": 0.25,
+      "dogShare": 0.5823,
+      "maxRescuerShare": 0.0156
+    }
+  ]
+}

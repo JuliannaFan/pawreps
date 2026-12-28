@@ -1,5 +1,19 @@
 {
   "synthetic": {
+    "ablation": {
+      "Reps and visibility": {
+        "falseAccept": 91,
+        "withheldGenuine": 0
+      },
+      "Add cue": {
+        "falseAccept": 11,
+        "withheldGenuine": 8
+      },
+      "Cue plus model": {
+        "falseAccept": 10,
+        "withheldGenuine": 8
+      }
+    },
     "data": "synthetic",
     "seed": 1443,
     "n": 1296,

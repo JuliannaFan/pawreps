@@ -196,7 +196,14 @@ def _fit_verification(rows, label):
         if len(idx):
             detection[kind] = {"n":len(idx), "blocked":float((~passed[idx]).mean())}
     rep_errors = np.array([abs(r["manualReps"]-r["reps"]) for r in rows])
+    visible_reps = np.array([r["visibility"] >= .5 and r["reps"] >= TARGET[r["exercise"]] for r in rows])
+    ablation = {}
+    for key, keep in [("Reps and visibility", visible_reps), ("Add cue", eligible),
+                      ("Cue plus model", passed)]:
+        ablation[key] = {"falseAccept": int(np.sum(keep[test] & (y[test]==0))),
+                         "withheldGenuine": int(np.sum(~keep[test] & (y[test]==1)))}
     metrics = {
+        "ablation": ablation,
         "data":label, "seed":seed, "n":n, "train_people":len(tr), "val_people":len(va),
         "test_people":len(te), "test_n":len(test), "test_genuine":int(y[test].sum()),
         "roc_auc":float(roc_auc_score(y[test],prob[test])),

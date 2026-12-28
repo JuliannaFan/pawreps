@@ -14,6 +14,7 @@ export { TARGET, THRESHOLDS } from './motionCore'
 export type { Exercise, Source, Hand, Frame, Result } from './motionCore'
 
 type Options = {
+  ticket?: { hand: Hand; cue: number }
   exercise: Exercise
   source: Source
   video: HTMLVideoElement
@@ -103,8 +104,9 @@ export function startMotion(o: Options): () => void {
   const { source, exercise, canvas, video } = o
   const demo = source === 'trace' || source === 'replay'
   const camera = source === 'camera'
-  const hand: Hand = demo ? 'left' : (['left', 'right', 'both'] as const)[Math.floor(Math.random() * 3)]
-  const session = new Session(exercise, source, demo ? 24 : 18 + Math.random() * 17, hand)
+  const hand: Hand =
+    o.ticket?.hand ?? (demo ? 'left' : (['left', 'right', 'both'] as const)[Math.floor(Math.random() * 3)])
+  const session = new Session(exercise, source, o.ticket?.cue ?? (demo ? 24 : 18 + Math.random() * 17), hand)
   let stopped = false,
     loop = 0,
     timeout = 0,
@@ -173,9 +175,7 @@ export function startMotion(o: Options): () => void {
   async function run() {
     if (camera) {
       if (!navigator.mediaDevices?.getUserMedia)
-        return fail(
-          'Camera unavailable. Use HTTPS or localhost, select a clip, or try the judge trace.',
-        )
+        return fail('Camera unavailable. Use HTTPS or localhost, select a clip, or try the judge trace.')
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
@@ -234,12 +234,8 @@ export function startMotion(o: Options): () => void {
       lastChange = started
     const play = (now: number) => {
       if (stopped || !model) return
-      if (now - lastChange > 6000)
-        return fail('Video stalled. Reopen your camera or try a different clip.')
-      if (
-        !video.ended &&
-        (video.readyState < 2 || lastTime === video.currentTime || now - lastChange < 45)
-      ) {
+      if (now - lastChange > 6000) return fail('Video stalled. Reopen your camera or try a different clip.')
+      if (!video.ended && (video.readyState < 2 || lastTime === video.currentTime || now - lastChange < 45)) {
         loop = requestAnimationFrame(play)
         return
       }

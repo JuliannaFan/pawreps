@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { careMetrics as care, scoreCareOnnx } from './care'
 import { pets } from './core'
+import forms from '../../models/forms.json'
 import diagnostic from '../../models/diagnostics.json'
 import verification from '../../models/verification_metrics.json'
 import './models.css'
@@ -132,9 +133,9 @@ function CareCard() {
         badge={care.synthetic ? 'Synthetic profiles' : 'Historical listings'}
       />
       <p>
-        We estimated five adoption time bands from {fmt(care.n)} Adoption Prediction listings. Each of the{' '}
-        {fmt(care.groups)} rescuers appeared in only one of five test folds. This checks how well the
-        model ranks pets from an unfamiliar rescuer.
+        The full-record benchmark estimated five adoption time bands from {fmt(care.n)} Adoption Prediction
+        listings. Each of the {fmt(care.groups)} rescuers appeared in only one of five test folds. This checks
+        how well the model ranks pets from an unfamiliar rescuer.
       </p>
       <Scores
         items={[
@@ -151,11 +152,24 @@ function CareCard() {
       </p>
       <details>
         <summary>Validation and model comparisons</summary>
+        <Table
+          label="Form-specific validation"
+          titles={['Inputs', 'AUC', 'Calibration error', 'Top 10% precision']}
+          rows={Object.entries(forms.validation).map(([key, v]) => [
+            key,
+            num(v.AUC),
+            num(v.ECE),
+            percent(v.precision10),
+          ])}
+        />
+        <p>
+          Full is the historical benchmark. Defaults applies it to incomplete rows. The quick and detailed
+          forms use separate retrained models.
+        </p>
         <div className="stack">
           <p>
-            Stratified folds let rescuers overlap and gave an AUC of {num(s.AUC)}, {num(s.AUC - g.AUC)}{' '}
-            higher than the grouped estimate. A larger score on this split can overstate performance on
-            new rescuers.
+            Stratified folds let rescuers overlap and gave an AUC of {num(s.AUC)}, {num(s.AUC - g.AUC)} higher
+            than the grouped estimate. A larger score on this split can overstate performance on new rescuers.
           </p>
           <Table
             label="Grouped out-of-fold performance"
@@ -171,14 +185,14 @@ function CareCard() {
             ])}
           />
           <p>
-            Lower is better for RPS, Brier score, expected calibration error (ECE) and log loss. RPS
-            measures error across all ordered bands. Other columns here focus on the 100-day outcome. Text
-            uses character and word counts. Media uses photo and video counts.
+            Lower is better for RPS, Brier score, expected calibration error (ECE) and log loss. RPS measures
+            error across all ordered bands. Other columns here focus on the 100-day outcome. Text uses
+            character and word counts. Media uses photo and video counts.
           </p>
           <p>
-            Platt scaling reduced calibration error relative to the raw tree and isotonic calibration. The
-            raw tree had slightly lower RPS and Brier loss. Calibration used a separate set of rescuers
-            within each training fold.
+            Platt scaling reduced calibration error relative to the raw tree and isotonic calibration. The raw
+            tree had slightly lower RPS and Brier loss. Calibration used a separate set of rescuers within
+            each training fold.
           </p>
         </div>
       </details>
@@ -202,10 +216,10 @@ function CareCard() {
             ])}
           />
           <p>
-            Small groups have more uncertain estimates. The top band is censored. We use 0, 4, 19, 65 and
-            120 days as planning values. Real waits may be much longer. The score combines 70% of 100-day
-            risk and 30% of 30-day risk. It cannot establish medical need or predict whether funding will
-            change an outcome.
+            Small groups have more uncertain estimates. The top band is censored. We use 0, 4, 19, 65 and 120
+            days as planning values. Real waits may be much longer. The score combines 70% of 100-day risk and
+            30% of 30-day risk. It cannot establish medical need or predict whether funding will change an
+            outcome.
           </p>
         </div>
       </details>
@@ -214,13 +228,13 @@ function CareCard() {
         <div className="stack">
           <p>
             The home page reads the same tree splits and calibration parameters as the{' '}
-            {fmt(care.parity.bytes)}-byte ONNX graph. Across {fmt(care.parity.n)} rows, Python and ONNX
-            differed by at most {care.parity.maxError.toExponential(2)} in probability. The allowed
-            difference is {care.parity.tolerance}.
+            {fmt(forms.exports.quick.bytes)}-byte quick ONNX graph. Across {fmt(care.parity.n)} rows, Python
+            and ONNX differed by at most {forms.exports.quick.maxError.toExponential(2)} in probability. The
+            allowed difference is {care.parity.tolerance}.
           </p>
           <p>
-            Run both exports locally on the {pets.length} synthetic profiles. This fetches the ONNX
-            runtime and model from this site.
+            Run both exports locally on the {pets.length} synthetic profiles. This fetches the ONNX runtime
+            and model from this site.
           </p>
           <button type="button" className="btn light" disabled={parity === 'running'} onClick={check}>
             {parity === 'running' ? 'Checking…' : 'Compare both exports'}
@@ -257,9 +271,10 @@ function MotionCard() {
       </p>
       <p>
         We generated {fmt(motion.n)} motion signals. The training, validation and test sets used{' '}
-        {motion.train_people}, {motion.val_people} and {motion.test_people} distinct simulated
-        participants respectively. These results describe {motion.test_n} held-out simulations.{' '}
-        <strong>Live participant accuracy is unknown.</strong>
+        {motion.train_people}, {motion.val_people} and {motion.test_people} distinct simulated participants
+        respectively. These results describe {motion.test_n} held-out simulations.{' '}
+        <strong>Live participant accuracy is unknown.</strong> The hand cue reduced false accepts from 91 to
+        11. Adding the model reduced them to 10.
       </p>
       <Scores
         items={[
@@ -271,8 +286,8 @@ function MotionCard() {
       />
       <p>
         The set must reach its rep goal, pass the hand check and keep average visibility at or above 50%.
-        Scores of {percent(motion.pass, 0)} and above pass. Scores from {percent(motion.reject_below, 0)}{' '}
-        up to that threshold go to review. Lower scores fail. Only a pass can unlock simulated funds.
+        Scores of {percent(motion.pass, 0)} and above pass. Scores from {percent(motion.reject_below, 0)} up
+        to that threshold go to review. Lower scores fail. Only a pass can unlock simulated funds.
       </p>
       <details>
         <summary>Attack tests and counting error</summary>
@@ -287,16 +302,15 @@ function MotionCard() {
             ])}
           />
           <p>
-            Review and rejection both block payment. Threshold selection weighted false acceptance twice
-            as heavily as false rejection on validation data. The mean absolute count error was{' '}
+            Review and rejection both block payment. Threshold selection weighted false acceptance twice as
+            heavily as false rejection on validation data. The mean absolute count error was{' '}
             {motion.rep_mae_genuine.toFixed(3)} reps across {motion.test_genuine} simulated genuine sets,
             measured against generated cycles.
           </p>
           <p>
             The simulation starts with motion signals and skips camera detection. An informed stand-in can
             still respond to a cue. Recorded clips only preview counts. The judge trace plays synthetic
-            keypoints. We need consented trials with human counts before using this approach for real
-            payouts.
+            keypoints. We need consented trials with human counts before using this approach for real payouts.
           </p>
         </div>
       </details>
@@ -324,9 +338,9 @@ function AllocationCard() {
         badge="Simulated budget"
       />
       <p>
-        Five policies share the same historical listings, held-out risk scores and simulated care gaps.
-        The allocator uses outcomes only to evaluate the result. Change the pool or the weight assigned to
-        waiting risk to compare the recorded runs.
+        Five policies use the same full-record historical benchmark, held-out risk scores and simulated care
+        gaps. The allocator uses outcomes only to evaluate the result. Change the pool or the weight assigned
+        to waiting risk to compare the recorded runs.
       </p>
       <div className="mc-filters">
         <label>
@@ -364,8 +378,8 @@ function AllocationCard() {
       </div>
       <p aria-live="polite">
         PawReps directs {percent(ours.longShare)} of spending to long waits and reaches{' '}
-        {percent(ours.longCoverageRM1, 2)} of those pets with at least RM1 each. Ranking by risk alone
-        directs {percent(risk.longShare)} to them but reaches {percent(risk.longCoverageRM1, 2)}.
+        {percent(ours.longCoverageRM1, 2)} of those pets with at least RM1 each. Ranking by risk alone directs{' '}
+        {percent(risk.longShare)} to them but reaches {percent(risk.longCoverageRM1, 2)}.
       </p>
       <details>
         <summary>Allocation trade-offs and safeguards</summary>
@@ -387,8 +401,8 @@ function AllocationCard() {
             spreads funds so thinly that each pet receives under RM1 in these scenarios.
           </p>
           <p>
-            The optimizer reserves at least 25% for special care and 20% per species. Each rescuer can
-            receive at most 35%. A pet’s reserve stops at its care gap. The scenario leaves RM
+            The optimizer reserves at least 25% for special care and 20% per species. Each rescuer can receive
+            at most 35%. A pet’s reserve stops at its care gap. The scenario leaves RM
             {ours.rollover.toFixed(2)} unspent.
           </p>
           <p>
@@ -408,9 +422,14 @@ export default function Models() {
   return (
     <>
       <div className="pagetop">
-        <div className="eyebrow">Model cards · Version 1</div>
+        <div className="eyebrow">Model cards · Version 2</div>
         <h1>How PawReps decides</h1>
-        <p>Explore the evidence behind each decision and test the assumptions yourself.</p>
+        <p>
+          <a href="#evidence" className="link">
+            Open judge dashboard →
+          </a>{' '}
+          Compare input modes and test inference speed.
+        </p>
         <a href={notebook} className="link" target="_blank" rel="noopener noreferrer">
           Open Kaggle notebook <ArrowUpRight size={16} aria-hidden />
         </a>

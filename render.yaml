@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pawreps-rooms
+    runtime: node
+    plan: free
+    autoDeployTrigger: off
+    buildCommand: cd web && npm ci --include=dev && npm run build
+    startCommand: node server/start.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.20.0

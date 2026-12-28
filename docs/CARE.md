@@ -4,7 +4,7 @@ CareNeed estimates the distribution of waiting times **at listing**. The model h
 
 | Evidence | Source |
 |---|---|
-| Deployment model, sample counts and five-policy estimates | [metrics.json](../models/metrics.json) |
+| Full reference, sample counts and five-policy estimates | [metrics.json](../models/metrics.json) |
 | All ablations, folds, calibration bins, slices and error counts | [diagnostics.json](../models/diagnostics.json) |
 | Reference CPU experiment | [Kaggle run](https://www.kaggle.com/code/julianna66/pawreps-care-motion-and-allocation) and [notebook source](../notebook/pawreps_kaggle.ipynb) |
 | Browser scoring and default field values | [care.ts](../web/src/care.ts) |
@@ -26,7 +26,7 @@ AdoptionSpeed 4 means no adoption observed in the first 100 days, including cens
 | LightGBM | .1476 | .2363 | .7325 | .5076 | .5232 | .1736 | .0132 |
 | Add text counts | .1477 | .2369 | .7337 | .5119 | .5223 | .1732 | .0151 |
 | Add photo and video counts | .1462 | .2416 | .7460 | .5279 | .5144 | .1701 | .0176 |
-| **Full + Platt, deployed** | **.1460** | **.2530** | **.7469** | **.5266** | **.5133** | **.1698** | **.0089** |
+| **Full + Platt, reference** | **.1460** | **.2530** | **.7469** | **.5266** | **.5133** | **.1698** | **.0089** |
 | Full + isotonic | .1465 | .2516 | .7431 | .5174 | .5522 | .1709 | .0140 |
 
 RPS averages squared cumulative errors across four ordinal boundaries. QWK rounds the expected class and uses quadratic disagreement weights. The remaining columns concern the 100-day tail. AP is average precision. ECE uses ten equal-width bins. Fold-specific priors differ, so a pooled prior baseline need not have an AUC of exactly .5.
@@ -45,21 +45,24 @@ AUC is .7550 for dogs and .7341 for cats. The oldest group, 84 months or older, 
 
 Features include species, age, breed and color IDs, gender, size, fur length, vaccination, deworming, sterilization, health, quantity, fee, state, Unicode character and whitespace word counts, and photo and video counts. Numeric category codes impose an arbitrary order. Missing numeric fields in the training CSV are zero-filled. Raw names, pet IDs, rescuer IDs and text are excluded from the final model.
 
-The shorter browser form assumes breed code 307 for dogs or 266 for cats, breed 2 code 0, gender 2, colors 1/0/0, size 2, fur 1, a quantity of one, state 41326, no fee, no video and an empty description if omitted. Missing treatment flags use code 3. The special-care flag maps to health code 2, otherwise 1. These defaults can affect scores materially. Historical metrics on complete records do not validate this shorter form. On-screen facts are sorted by the final model's global split gain. They do not identify individual causal effects.
+Version 2 fits two form models on the same five rescuer folds. Quick uses species, age, photo count, special care, vaccination and sterilization. Health above one maps to special care. Unknown treatment uses code 3. Detailed adds state, fee, sex and primary breed. Complete all four to activate it. Incomplete optional inputs are ignored together. Each path fits its own calibrator. Unused columns are constant or a function of species. Displayed facts use global gain, without claiming individual causal effects.
 
-The final booster fits 12,293 rows, with 2,700 separate rows for calibration. There are 56 boosting rounds and five classes. Both deployment files derive from this fit. The JSON table permits synchronous scoring on the home page. The same tree traversal and calibrator are compiled to standard ONNX tensor operators. Only integer inputs are supported, so flooring a split threshold preserves each comparison.
+| Historical reconstruction | ROC AUC | Calibration error | Precision in highest-risk tenth |
+|---|---:|---:|---:|
+| Full record | .74694 | .00891 | 63.00% |
+| Full model with quick defaults | .67050 | .07674 | 44.27% |
+| Quick retrained | .68264 | .01630 | 46.87% |
+| Detailed retrained | .73162 | .01059 | 61.13% |
 
-| Check | Observed |
-|---|---|
-| Python LightGBM vs CPU ONNX, all five probabilities on all 14,993 rows | Max absolute error 1.9922 × 10⁻⁷, below 10⁻⁵ |
-| Chrome production bundle, 50 generated profiles, JavaScript vs ONNX Web | Worst 30/100-day probability difference 1.542 × 10⁻⁷, identical displayed days and scores |
-| ONNX size | 209,705 bytes raw, 44,554 bytes gzip level 9 |
-| JSON size | 184,030 bytes raw, 70,886 bytes gzip level 9 |
-| Deferred ONNX Web runtime in the isolated browser check | WASM 2,864,351 bytes gzip, JS 15,280 bytes gzip and module loader 8,392 bytes gzip |
+[The Kaggle results](../models/forms.json) use historical fields when available. The feature selection was exploratory. The dropdown offers common breeds. Leave unlisted breeds blank to use Quick. Future work should test accuracy on prospective profiles and selection effects from incomplete forms.
+
+CSV imports keep the original ten columns. Optional fields are state, fee, gender and breed. Use the historical state and primary breed codes, an integer fee in RM and 1, 2 or 3 for male, female or a mixed group. A zero fee is valid.
+
+Quick ONNX is 210,409 bytes and Detailed ONNX is 209,321 bytes. Maximum absolute errors against Python across all 14,993 rows and five probabilities were less than 1.34 and 1.64 times 10⁻⁷ respectively. On 50 generated browser profiles the largest 30-day or 100-day probability difference between JavaScript and ONNX was under 1.80 times 10⁻⁷.
 
 ## Simulated funding experiment
 
-Predictions are out of fold. The target is RM20 plus RM2 per estimated day plus RM50 when Health exceeds 1. Prior receipts are uniformly drawn from 0–75% of that target. Elapsed wait is drawn independently from 0–99 days. The same seeded scenario is shared across policies. Photo count approximates exposure and the rescuer ID approximates a shelter. These quantities are proxies. No transactions or real financial outcomes are observed.
+The five-policy experiment uses the full-record reference. Predictions are out of fold. The target is RM20 plus RM2 per estimated day plus RM50 when Health exceeds 1. Prior receipts are uniformly drawn from 0–75% of that target. Elapsed wait is drawn independently from 0–99 days. The same seeded scenario is shared across policies. Photo count approximates exposure and the rescuer ID approximates a shelter. These quantities are proxies. No transactions or real financial outcomes are observed.
 
 The risk score is 70% of the 100-day probability plus 30% of the 30-day probability. The default priority blends 65% risk with 35% of an operational score. That second score uses 40% inverse exposure, 35% elapsed wait capped at 100 days, and 25% unfunded fraction. The browser rounds the risk score to integer points. All backtest policies respect each funding gap. Random, popularity and greedy policies fill gaps to exhaustion in rank order. The proposed linear program adds the following limits.
 
@@ -79,9 +82,11 @@ The in-browser queue uses whole RM reservations and greedy selection with the sa
 
 Equal shares reach every record with less than RM1 each. Greedy risk reaches only four long-wait records in this single scenario. With RM10,000 the proposed policy reaches 74.0% of long waits with at least RM1 and directs 43.3% of funds to long waits. Coverage and concentration both matter. Expected days per RM multiply the predicted planning days by each funded fraction, summed and divided by total spending. There is no claim about additional survival or adoption. See [all experiments](../models/metrics.json) for risk weights .40, .65 and .85, and for any-positive coverage.
 
+[Repeating the allocation with web models](../models/form_allocation.json) put 49.5% of the RM1,000 pool toward long waits with Quick and 61.6% with Detailed. Coverage at RM1 or more was 11.79% and 14.58%. The scenarios recompute predicted days and care gaps for each model.
+
 ## Reproduce
 
-The published Kaggle run is the source of the validation metrics and funding estimates. The browser checks and compression measurements ran locally. Its notebook timer recorded **198.1 seconds** including input discovery. The CPU environment reported Python 3.13.18, NumPy 2.1.3, pandas 2.3.3, SciPy 1.16.3, scikit-learn 1.6.1, LightGBM 4.6.0, Matplotlib 3.10.0, ONNX 1.23.2 and ONNX Runtime 1.23.2. The repository includes all six model and aggregate artifacts from this run.
+The published Kaggle run is the source of the validation metrics and funding estimates. The browser checks and compression measurements ran locally. Its notebook timer recorded **241.4 seconds** including input discovery. The CPU environment reported Python 3.13.18, NumPy 2.1.3, pandas 2.3.3, SciPy 1.16.3, scikit-learn 1.6.1, LightGBM 4.6.0, Matplotlib 3.10.0, ONNX 1.23.2 and ONNX Runtime 1.23.2. The repository includes the reference and form-specific outputs from this run.
 
 ### Local replication
 
@@ -92,6 +97,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r ml/requirements.txt
 python ml/train_care_need.py /path/to/petfinder-adoption-prediction/train/train.csv --out .venv/replication
+python ml/form_models.py /path/to/petfinder-adoption-prediction/train/train.csv .venv/replication
 python ml/train_verification.py --out .venv/replication
 python -m unittest discover -s ml -p 'test_care.py'
 python ml/build_notebook.py

@@ -1,3 +1,4 @@
+import { LiveRoom, Relay } from './Room'
 import { useState } from 'react'
 import { ArrowRight, Link2, Plus, Trophy, UsersRound, Flag, Check } from 'lucide-react'
 import { Page, type Props, useLocal, rm } from './shared'
@@ -118,6 +119,8 @@ export function Teams({ petName, petImage, earned, completions, streak }: Props)
       title="Take the challenge together"
       description="Join a team or set a goal for friends. Each sponsored completion adds one point to your active team. Rankings are simulated."
     >
+      <LiveRoom />
+      <Relay />
       {invited && invited.id !== club.active && (
         <section className="panel px-offer">
           <div className="px-cardhead">

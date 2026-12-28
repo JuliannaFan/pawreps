@@ -12,6 +12,7 @@ const Challenge = lazy(() => import('./Challenge'))
 const Walk = lazy(() => import('./Challenge').then((m) => ({ default: m.Walk })))
 const ResultPage = lazy(() => import('./Results').then((m) => ({ default: m.ResultPage })))
 const Ledger = lazy(() => import('./Results').then((m) => ({ default: m.Ledger })))
+const Evidence = lazy(() => import('./Evidence'))
 const Shelter = lazy(() => import('./Shelter'))
 const Models = lazy(() => import('./Models'))
 const extras = {
@@ -55,15 +56,17 @@ function About() {
           score, outcome and simulated amounts in this browser. A shared device shares these records.
         </p>
         <p>
-          Guest settings, team progress and companion state also stay on this device. The optional pilot
-          requires separate consent. You can export or withdraw in the pilot tab. A supervised study can
-          separately export motion summaries after a live set. Removing this site’s stored data clears
-          local progress. Keep any downloaded study files private.
+          Local teams and settings stay on this device. A relay link includes a sequence of exercise types.
+          Optional server rooms use an anonymous cookie, exercise, one-use ticket, rep count, score,
+          visibility and cue result. The server retains ticket metadata and outcomes for up to seven days,
+          without raw features, images or video. The optional pilot requires separate consent. You can export
+          or withdraw in the pilot tab. A supervised study can separately export motion summaries after a live
+          set. Removing this site’s stored data clears local progress. Keep any downloaded study files
+          private.
         </p>
         <p>
           The static web host receives ordinary site requests. There is no third-party analytics service.
-          Opening WhatsApp shares the link and proposed text with that service. Nothing posts
-          automatically.
+          Opening WhatsApp shares the link and proposed text with that service. Nothing posts automatically.
         </p>
         <a className="link" href="#pilot">
           Pilot consent and controls →
@@ -73,14 +76,13 @@ function About() {
         <h2>What’s real</h2>
         <p>
           CareNeed uses the official historical Adoption Prediction training table from Kaggle. Live rep
-          counting uses MediaPipe Pose Landmarker Lite. Motion classification metrics use synthetic
-          sequences. A score is a test signal, never proof of identity.
+          counting uses MediaPipe Pose Landmarker Lite. Motion classification metrics use synthetic sequences.
+          A score is a test signal, never proof of identity.
         </p>
         <p>
-          All public buddies, their needs, sponsor, balances, rankings and payments are simulated. Milo
-          and the workout illustrations are generated artwork. Additional images are CC0 portraits by
-          Maxinjo, iezalel7williams, jf2c and Lottie’s pets & stuff. No real donation or endorsement is
-          implied.
+          All public buddies, their needs, sponsor, balances, rankings and payments are simulated. Milo and
+          the workout illustrations are generated artwork. Additional images are CC0 portraits by Maxinjo,
+          iezalel7williams, jf2c and Lottie’s pets & stuff. No real donation or endorsement is implied.
         </p>
         <a className="link" href="./credits.txt">
           Open source & photo credits →
@@ -156,6 +158,8 @@ function App() {
     <Shelter query={q} />
   ) : page === 'walk' ? (
     <Walk />
+  ) : page === 'evidence' ? (
+    <Evidence />
   ) : page === 'models' ? (
     <Models />
   ) : page === 'about' ? (

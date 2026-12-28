@@ -209,3 +209,23 @@
     font-size: 0.9rem;
   }
 }
+
+.sh-extra {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.sh-extra summary {
+  font-weight: 750;
+  color: var(--green);
+  cursor: pointer;
+}
+.sh-extra p {
+  font-size: 0.91rem;
+  margin: 12px 0;
+}
+.sh-extra :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}

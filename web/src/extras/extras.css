@@ -629,3 +629,10 @@
     padding: 4px;
   }
 }
+.px-stack span:nth-child(4),
+.px-legend span:nth-child(4) i {
+  background: #ffad76;
+}
+.px-legend {
+  flex-wrap: wrap;
+}

@@ -36,15 +36,15 @@ function BudgetView({ budget: b, s }: { budget: Budget; s: Scenario }) {
         <div>Gross receipts</div>
         <strong>{rm(b.gross)}</strong>
         <div className="px-stack" aria-hidden>
-          {[b.sponsor, b.gifts, b.premium].map((n, i) => (
+          {[b.sponsor, b.gifts, b.premium, s.administration].map((n, i) => (
             <span key={i} style={{ width: (100 * n) / b.gross + '%' }} />
           ))}
         </div>
         <div className="px-legend">
-          {['Sponsor', 'Matches', 'Premium'].map((k, i) => (
+          {['Sponsor', 'Matches', 'Premium', 'Admin fee'].map((k, i) => (
             <span key={k}>
               <i />
-              {k} <b>{rm([b.sponsor, b.gifts, b.premium][i])}</b>
+              {k} <b>{rm([b.sponsor, b.gifts, b.premium, s.administration][i])}</b>
             </span>
           ))}
         </div>
@@ -53,6 +53,7 @@ function BudgetView({ budget: b, s }: { budget: Budget; s: Scenario }) {
         rows={[
           ['Payment fees', b.fees],
           ['Hosting + inference', s.hosting],
+          ['Shared service', s.service],
           ['Domain + certificate', b.domain],
           ['Review + support', b.staff],
           ['After expenses', b.afterCosts],
@@ -63,6 +64,9 @@ function BudgetView({ budget: b, s }: { budget: Budget; s: Scenario }) {
         <span>Platform balance ({b.marginPercent?.toFixed(1)}%)</span>
         <strong>{rm(b.margin)}</strong>
       </div>
+      <p>
+        Break-even sponsor administration fee · <strong>{rm(b.breakEvenFee)}</strong> per month
+      </p>
       <p className="px-small">
         {b.margin < 0
           ? 'This scenario needs ' + rm(-b.margin) + ' in outside support to fund the full care amount.'
@@ -119,6 +123,33 @@ export function Simulator(_props: Props) {
               />
             </div>
           ))}
+          <details className="px-details">
+            <summary>Stress test a shared campaign</summary>
+            <p>
+              Optional monthly sponsor fee, paid separately from the care pool by fee-free transfer. All
+              figures are assumptions.
+            </p>
+            {(['service', 'administration'] as const).map((k) => (
+              <div className="px-knob" key={k}>
+                <label htmlFor={k}>
+                  {k === 'service' ? 'Shared backend cost' : 'Sponsor administration fee'}
+                </label>
+                <output htmlFor={k}>{rm(s[k])}</output>
+                <input
+                  type="range"
+                  id={k}
+                  min="0"
+                  max="150"
+                  step="5"
+                  value={s[k]}
+                  onChange={(e) => set({ ...s, [k]: e.target.valueAsNumber })}
+                />
+              </div>
+            ))}
+            <button className="btn light" onClick={() => set({ ...base, service: 10, premium: 0.5 })}>
+              Try 0.5% Premium + RM10 service
+            </button>
+          </details>
           <label className="px-field">
             Payment channel
             <select
